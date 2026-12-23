@@ -26,16 +26,17 @@
 
 每期发布时必须同步更新 `<head>` 中随期变化的元信息：`<title>`（带期号与日期）、`meta description`、`og:title`、`og:description`、`twitter:title`、`twitter:description`。`canonical`、`og:url`、`theme-color` 保持不变。`og:image` 目前缺省：图片尚为内嵌 data URI，不能用作 og:image；待图片外置到 `assets/` 后补一张外置封面图。
 
-## 图片与来源规范
+## 图片与来源规范（清晰度优先）
 
-- 图片入库前压缩：宽 ≤ 880px（特殊情况 ≤ 1000px），JPEG 质量约 72–80，单张尽量 ≤ 120 KB。
+- **清晰度优先，禁止为塞进单个 `index.html` 而全站强压缩。** 2026-12-23 用户明确要求好一点的照片清晰度：选图优先官方/媒体高清原图，宽边以 1200–1600px、JPEG 质量约 85 为目标；源图本身较小时不要强行放大，先尝试找更高清的官方/媒体源图，找不到则保留原生尺寸并在汇报中说明源图上限。
+- 图片不再内嵌进 `index.html`：每期图片以 base64 数据存放在 `assets/img/issue-XX.js`（hero 共用图存 `assets/img/hero.js`，只存一份），`index.html` 中只留占位图 + `data-rw-img="issue-XX-N"` + alt/credit，由 `assets/img/loader.js` 在图片进入视口、往期折叠展开或锚点直达时按期懒加载。新增一期时同步新增该期数据文件，并在发布顺序上先推图片数据文件、最后推 `index.html`，避免裂图窗口；loader 与数据文件带版本号 `?v=`，改图时递增版本。
 - 除 hero 封面外，图片一律 `loading="lazy" decoding="async"`，并带真实 `width`/`height`；`.photo img` 固定 `aspect-ratio:3/2` + `object-fit:cover` 防布局跳动，选图时注意主体不要贴边以免裁切。
 - `alt` 用完整图片说明或完整标题，禁止机械截断；属性值中的引号必须转义（`&quot;`）。
 - 来源链接优先 https；历史遗留的 3 条 `http://m.toutiao.com/...` 链接因抓取验证失败暂保留 http，后续核实 https 可用后再升级，不要盲目改写。
 
 ## 文件体积预算
 
-- `index.html` 控制在约 4 MB 以内（第 08 期改进后约 3.42 MB）。图片目前以 base64 内嵌，每期约新增 0.35–0.5 MB；接近预算上限时应优先推进图片外置到 `assets/img/issue-XX/`（转 WebP + `srcset`）与按期拆页，而不是继续压缩正文。
+- `index.html` 本身已降至约 0.23 MB（图片外置到 `assets/img/issue-XX.js` 按期懒加载）；单期图片数据文件控制在约 2 MB 以内，推送分批进行（先图片、后 index）。后续可再评估真图片文件（WebP + `srcset`）与按期拆页，但不得以牺牲清晰度换体积。
 - 仓库中另有中文名旧文件 `机器人动态周报官网.html`（停留在第 02 期），暂保留、不维护；确认无外部引用后再删除或改为跳转 stub。
 
 ## 发布与校验流程
@@ -50,9 +51,9 @@
 - [ ] 页眉统计重算一致：期数、累计简讯、实拍配图、最新期号与日期
 - [ ] `<title>` 与 description/OG/Twitter 元信息已更新为本期
 - [ ] 每条简讯有具名来源与原文链接，链接为 https（已知例外见上），事件日期与数字已核对原文
-- [ ] 每条配图为真实照片、带 Credit、alt 为完整说明、已压缩且带 lazy/dimensions（hero 除外）
+- [ ] 每条配图为真实照片、带 Credit、alt 为完整说明、宽边 1200–1600px / JPEG 质量约 85（源图较小时已尝试找高清源并记录上限）、已写入当期 `assets/img/issue-XX.js` 且占位带 lazy/dimensions（hero 除外）
 - [ ] 英文框 `lang="en"`、EN 徽标不与正文粘连（正文不以 EN 开头）
 - [ ] 本期与每条锚点 id 已添加且全站 id 无重复，站内锚点可达
 - [ ] HTML 标签配平，本地抽查桌面与窄屏渲染（导航不遮挡锚点、图片裁切正常）
-- [ ] `index.html` 体积在约 4 MB 预算内
+- [ ] `index.html` 无内嵌 base64 图片、占位 `data-rw-img` 与数据文件 key 一一对应、loader 逻辑校验通过、单文件推送体积在限制内
 - [ ] 提交后回读 commit 并验证 Pages 显示新期号
